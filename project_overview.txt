@@ -1,0 +1,89 @@
+
+ Core Entities (Models)
+
+  For a toy project, focus on these 3-4 core entities:
+
+  1. Student - Basic student information
+    - id, name, email, date_of_birth, enrollment_date
+    - Simple validation (email format, required fields)
+  2. Course - Academic course details
+    - id, title, code, description, credits, instructor
+    - Basic CRUD operations
+  3. Enrollment (Optional but recommended for relationships)
+    - id, student_id, course_id, enrollment_date, grade
+    - Demonstrates many-to-many relationships
+  4. User/Auth (Optional but good to show)
+    - id, username, email, hashed_password, is_active
+    - Basic JWT authentication
+
+  Essential Services to Keep
+   1. Student Service
+
+  - Create, read, update, delete students
+  - List all students with pagination
+  - Search by name or email (basic filtering)
+
+  2. Course Service
+
+  - Create, read, update, delete courses
+  - List courses with optional filtering by instructor or credits
+
+  3. Enrollment Service (if keeping enrollment entity)
+
+  - Enroll student in course
+  - Get student's courses / course's students
+  - Update grades
+  - Drop enrollment
+
+  4. Authentication Service (if keeping auth)
+
+  - User registration
+  - Login with JWT token generation
+  - Protected endpoints example
+
+   Recommended API Endpoints
+
+  # Students
+  GET    /students           # List all students
+  POST   /students           # Create new student
+  GET    /students/{id}      # Get student details
+  PUT    /students/{id}      # Update student
+  DELETE /students/{id}      # Delete student
+
+  # Courses
+  GET    /courses            # List all courses
+  POST   /courses            # Create new course
+  GET    /courses/{id}       # Get course details
+  PUT    /courses/{id}       # Update course
+  DELETE /courses/{id}       # Delete course
+
+  # Enrollments (if implemented)
+  POST   /enrollments        # Enroll student in course
+  GET    /students/{id}/courses    # Get student's courses
+  GET    /courses/{id}/students    # Get course's students
+  DELETE /enrollments/{id}   # Drop enrollment
+
+  Project Structure (Simplified)
+
+  institute_management/
+  ├── app/
+  │   ├── __init__.py
+  │   ├── main.py              # FastAPI app initialization
+  │   ├── database.py          # Database connection
+  │   ├── models.py            # SQLAlchemy models (Student, Course, Enrollment)
+  │   ├── schemas.py           # Pydantic schemas
+  │   ├── crud/                # Basic CRUD operations
+  │   │   ├── student.py
+  │   │   ├── course.py
+  │   │   └── enrollment.py
+  │   ├── api/
+  │   │   ├── __init__.py
+  │   │   ├── endpoints/
+  │   │   │   ├── students.py
+  │   │   │   ├── courses.py
+  │   │   │   └── enrollments.py
+  │   └── auth.py              # Optional: JWT authentication
+  ├── requirements.txt
+  ├── Dockerfile
+  ├── docker-compose.yml
+  └── README.md

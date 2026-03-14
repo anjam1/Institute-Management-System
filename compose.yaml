@@ -1,0 +1,15 @@
+services:
+  ims-app:
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SCRETE: ${JWT_SCRETE}
+    image: UniSE-img
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "8000:8000"
+    # Remove volume mounts for production - code is baked into image
+    # volumes:
+    #   - .:/app
+    #   - /app/.venv
