@@ -2,11 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from database import get_db
-from services.user_services import UserService, check_role
+from services.user_services import UserService 
 from schemas.user_schema import UserCreate, UserUpdate, UserResponse, UserChangePassword
 from typing import List
-from utils import hash_password, verify_password
-from oauth2 import get_current_user
+from oauth2 import require_role
+from models.user_model import UserRole
+
 
 
 router = APIRouter(
@@ -17,14 +18,12 @@ router = APIRouter(
 service = UserService()
 
 @router.get("/", response_model=List[UserResponse])
-def get_all_users(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def get_all_users(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
     return service.get_all(db, skip=skip, limit=limit)
 
 
 @router.get("/{user_id}", response_model=UserResponse)
-def get_user(user_id: int, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def get_user(user_id: int, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
     user = service.get_by_id(db, user_id)
     if not user:
         raise HTTPException(
@@ -35,8 +34,8 @@ def get_user(user_id: int, db: Session = Depends(get_db), current_user= Depends(
 
 
 @router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def create_user(user: UserCreate, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def create_user(user: UserCreate, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
+    
     # Check if username already exists
     existing_user = service.get_by_username(db, user.username)
     if existing_user:
@@ -55,8 +54,8 @@ def create_user(user: UserCreate, db: Session = Depends(get_db), current_user= D
 
 
 @router.put("/{user_id}", response_model=UserResponse)
-def update_user(user_id: int, user: UserUpdate, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def update_user(user_id: int, user: UserUpdate, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
+    
     # If username is being updated, check uniqueness
     if user.username is not None:
         existing_user = service.get_by_username(db, user.username)
@@ -84,8 +83,8 @@ def update_user(user_id: int, user: UserUpdate, db: Session = Depends(get_db), c
 
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user(user_id: int, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def delete_user(user_id: int, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
+    
     deleted = service.delete(db, user_id)
     if not deleted:
         raise HTTPException(
@@ -95,8 +94,8 @@ def delete_user(user_id: int, db: Session = Depends(get_db), current_user= Depen
 
 
 @router.put("/{user_id}/change-password")
-def change_password(user_id: int, password_change: UserChangePassword, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def change_password(user_id: int, password_change: UserChangePassword, db: Session = Depends(get_db)):
+    
     """Change user password after verifying current password."""
     success = service.change_password(db, user_id, password_change)
     if not success:

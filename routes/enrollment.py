@@ -3,10 +3,9 @@ from sqlalchemy.orm import Session
 from database import get_db
 from services.enrollment_services import EnrollmentService
 from schemas.enrollment_schema import EnrollmentCreate, EnrollmentUpdate, Enrollment
-from services.user_services import check_role
 from typing import List
-from oauth2 import get_current_user
-from services.user_services import check_role
+from oauth2 import require_role
+from models.user_model import UserRole
 
 
 
@@ -19,14 +18,13 @@ service = EnrollmentService()
 
 
 @router.get("/", response_model=List[Enrollment])
-def get_all_enrollments(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def get_all_enrollments(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
     return service.get_all(db, skip=skip, limit=limit)
 
 
 @router.get("/{enrollment_id}", response_model=Enrollment)
-def get_enrollment(enrollment_id: int, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def get_enrollment(enrollment_id: int, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
+    
     enrollment = service.get_by_id(db, enrollment_id)
     if not enrollment:
         raise HTTPException(
@@ -37,8 +35,8 @@ def get_enrollment(enrollment_id: int, db: Session = Depends(get_db), current_us
 
 
 @router.post("/", response_model=Enrollment, status_code=status.HTTP_201_CREATED)
-def create_enrollment(enrollment: EnrollmentCreate, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def create_enrollment(enrollment: EnrollmentCreate, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
+    
     created = service.create(db, enrollment)
     if not created:
         raise HTTPException(
@@ -49,8 +47,8 @@ def create_enrollment(enrollment: EnrollmentCreate, db: Session = Depends(get_db
 
 
 @router.put("/{enrollment_id}", response_model=Enrollment)
-def update_enrollment(enrollment_id: int, enrollment: EnrollmentUpdate, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def update_enrollment(enrollment_id: int, enrollment: EnrollmentUpdate, db: Session = Depends(get_db), ccurrent_user= Depends(require_role(UserRole.ADMIN))):
+    
     updated = service.update(db, enrollment_id, enrollment)
     if not updated:
         raise HTTPException(
@@ -61,8 +59,8 @@ def update_enrollment(enrollment_id: int, enrollment: EnrollmentUpdate, db: Sess
 
 
 @router.delete("/{enrollment_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_enrollment(enrollment_id: int, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
-    check_role(current_user=current_user)
+def delete_enrollment(enrollment_id: int, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
+    
     deleted = service.delete(db, enrollment_id)
     if not deleted:
         raise HTTPException(
@@ -72,9 +70,9 @@ def delete_enrollment(enrollment_id: int, db: Session = Depends(get_db), current
 
 
 @router.put("/{enrollment_id}/grade")
-def update_grade(enrollment_id: int, grade: str, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
+def update_grade(enrollment_id: int, grade: str, db: Session = Depends(get_db), ccurrent_user= Depends(require_role(UserRole.ADMIN, UserRole.TEACHER))):
     """Update the grade for an enrollment."""
-    check_role(current_user=current_user)
+    
     
     updated = service.update_grade(db, enrollment_id, grade)
     if not updated:
@@ -86,14 +84,14 @@ def update_grade(enrollment_id: int, grade: str, db: Session = Depends(get_db), 
 
 
 @router.get("/student/{student_id}", response_model=List[Enrollment])
-def get_student_enrollments(student_id: int, skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user= Depends(get_current_user)):
+def get_student_enrollments(student_id: int, skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN, UserRole.TEACHER))):
 
     """Get all enrollments for a specific student."""
-    check_role(current_user=current_user)
+    
     return service.get_by_student_id(db, student_id, skip=skip, limit=limit)
 
 
 @router.get("/course/{course_id}", response_model=List[Enrollment])
-def get_course_enrollments(course_id: int, skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+def get_course_enrollments(course_id: int, skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user= Depends(require_role(UserRole.ADMIN))):
     """Get all enrollments for a specific course."""
     return service.get_by_course_id(db, course_id, skip=skip, limit=limit)

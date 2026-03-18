@@ -5,7 +5,6 @@ from typing import List, Optional
 from utils import hash_password, verify_password
 from oauth2 import get_current_user
 from fastapi import HTTPException, Depends, status
-from models.user_model import UserRole
 
 
 
@@ -84,13 +83,5 @@ class UserService:
         return user
     
     
-    
-def check_role(current_user = Depends(get_current_user)):
-    if current_user.role != UserRole.ADMIN:
-        raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="You are not authorized"
-        )
-    return current_user
 
     
